@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Greenly.AI - Hybrid Diagnosis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .card-shadow { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        .prose h3 { font-weight: 700; margin-top: 1.25em; margin-bottom: 0.5em; }
+        .prose ul { list-style-type: disc; margin-left: 1.5em; }
+    </style>
+</head>
+<body class="bg-gray-50 flex items-center justify-center min-h-screen">
+    <div class="w-full max-w-4xl mx-auto p-4">
+        <div class="bg-white rounded-2xl card-shadow overflow-hidden">
+            <div class="p-8 md:p-12">
+                <h1 class="text-3xl md:text-4xl font-bold text-gray-800 text-center">Greenly.AI Hybrid Diagnosis</h1>
+                <p class="text-gray-500 text-center mt-2">Get a rapid diagnosis from our custom model, enhanced by a leading Vision AI.</p>
+                
+                <div class="mt-8">
+                    <div id="image-upload-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-green-500 hover:bg-green-50 transition-colors">
+                        <input type="file" id="image-upload" class="hidden" accept="image/*">
+                        <div id="image-preview-container" class="hidden items-center justify-center flex-col">
+                            <img id="image-preview" class="max-h-64 rounded-lg shadow-md mb-4" src="#" alt="Image preview" />
+                        </div>
+                        <div id="upload-prompt" class="flex flex-col items-center justify-center">
+                             <svg class="w-12 h-12 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" />
+                            </svg>
+                            <p class="mt-2 text-gray-600">Click to upload or drag and drop</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex justify-center">
+                    <button id="predict-button" class="px-8 py-3 bg-green-600 text-white font-semibold rounded-lg shadow-md hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed" disabled>
+                        <span id="predict-text">Run Hybrid Diagnosis</span>
+                        <div id="predict-spinner" class="hidden w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    </button>
+                </div>
+
+                <div id="results-area" class="mt-10 pt-8 border-t border-gray-200 hidden">
+                    <!-- Section 1: Initial Diagnosis -->
+                    <h2 class="text-2xl font-bold text-gray-800 text-center mb-6">Initial Diagnosis</h2>
+                    <div class="bg-gray-50 p-6 rounded-lg">
+                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                            <div>
+                                <h3 class="text-base font-semibold text-gray-600">Detected Condition</h3>
+                                <p id="condition-result" class="text-xl font-bold text-green-700"></p>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-semibold text-gray-600">Severity Level</h3>
+                                <span id="severity-result" class="px-3 py-1 text-lg font-bold rounded-full"></span>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-semibold text-gray-600">Confidence</h3>
+                                <p id="confidence-result" class="text-xl font-bold text-gray-800"></p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Section 2: Enhanced Analysis -->
+                    <div class="mt-8">
+                        <h2 class="text-2xl font-bold text-gray-800 text-center mb-6">AI-Enhanced Analysis</h2>
+                        <div id="analysis-spinner" class="flex justify-center items-center h-40">
+                             <div class="w-8 h-8 border-4 border-green-500 border-t-transparent rounded-full animate-spin"></div>
+                             <p class="ml-4 text-gray-600">Vision AI is analyzing the image...</p>
+                        </div>
+                        <div id="enhanced-analysis-result" class="prose max-w-none text-gray-700 bg-white p-6 rounded-lg border border-gray-200 hidden"></div>
+                    </div>
+                    
+                    <!-- Section 3: Feedback -->
+                    <div id="feedback-area" class="mt-8 pt-6 border-t border-gray-100 text-center hidden">
+                        <h3 class="text-lg font-semibold text-gray-700 mb-3">Was this diagnosis helpful?</h3>
+                        <div class="flex justify-center space-x-4">
+                            <button onclick="sendFeedback(true)" class="px-6 py-2 border border-gray-300 rounded-lg hover:bg-green-100">👍 Yes</button>
+                            <button onclick="sendFeedback(false)" class="px-6 py-2 border border-gray-300 rounded-lg hover:bg-red-100">👎 No</button>
+                        </div>
+                        <p id="feedback-thanks" class="mt-4 text-green-600 font-medium hidden">Thank you for your feedback!</p>
+                    </div>
+                </div>
+                 <div id="error-area" class="mt-6 text-center text-red-600 font-medium hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Element Selection ---
+        const imageUploadArea = document.getElementById('image-upload-area');
+        const imageUpload = document.getElementById('image-upload');
+        const imagePreviewContainer = document.getElementById('image-preview-container');
+        const imagePreview = document.getElementById('image-preview');
+        const uploadPrompt = document.getElementById('upload-prompt');
+        const predictButton = document.getElementById('predict-button');
+        const resultsArea = document.getElementById('results-area');
+        const errorArea = document.getElementById('error-area');
+        const conditionResult = document.getElementById('condition-result');
+        const confidenceResult = document.getElementById('confidence-result');
+        const severityResult = document.getElementById('severity-result');
+        const analysisSpinner = document.getElementById('analysis-spinner');
+        const enhancedAnalysisResult = document.getElementById('enhanced-analysis-result');
+        const predictText = document.getElementById('predict-text');
+        const predictSpinner = document.getElementById('predict-spinner');
+        const feedbackArea = document.getElementById('feedback-area');
+        const feedbackThanks = document.getElementById('feedback-thanks');
+        
+        const API_URL = 'http://127.0.0.1:5000';
+        let currentPredictionId = null;
+
+        // --- Event Listeners for file upload ---
+        imageUploadArea.addEventListener('click', () => imageUpload.click());
+        imageUpload.addEventListener('change', handleFileSelect);
+        ['dragover', 'dragleave', 'drop'].forEach(eventName => {
+            imageUploadArea.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            }, false);
+        });
+        imageUploadArea.addEventListener('dragover', () => imageUploadArea.classList.add('bg-green-100', 'border-green-600'));
+        imageUploadArea.addEventListener('dragleave', () => imageUploadArea.classList.remove('bg-green-100', 'border-green-600'));
+        imageUploadArea.addEventListener('drop', (e) => {
+            imageUploadArea.classList.remove('bg-green-100', 'border-green-600');
+            imageUpload.files = e.dataTransfer.files;
+            handleFileSelect({ target: imageUpload });
+        });
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imagePreviewContainer.classList.remove('hidden');
+                    uploadPrompt.classList.add('hidden');
+                    predictButton.disabled = false;
+                };
+                reader.readAsDataURL(file);
+                resultsArea.classList.add('hidden');
+                errorArea.classList.add('hidden');
+                feedbackThanks.classList.add('hidden');
+            }
+        }
+
+        predictButton.addEventListener('click', async () => {
+            const file = imageUpload.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            setLoading(true);
+            errorArea.classList.add('hidden');
+            resultsArea.classList.add('hidden');
+            enhancedAnalysisResult.classList.add('hidden');
+            feedbackArea.classList.add('hidden');
+            feedbackThanks.classList.add('hidden');
+            analysisSpinner.style.display = 'flex';
+
+            try {
+                const response = await fetch(`${API_URL}/predict`, {
+                    method: 'POST',
+                    body: formData,
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Server error');
+                
+                displayResults(data);
+
+            } catch (error) {
+                console.error('Prediction error:', error);
+                displayError(`Diagnosis failed: ${error.message}`);
+            } finally {
+                setLoading(false);
+            }
+        });
+
+        function displayResults(data) {
+            // Display Initial Diagnosis
+            const initial = data.initial_diagnosis;
+            conditionResult.textContent = initial.condition || 'N/A';
+            confidenceResult.textContent = initial.confidence || 'N/A';
+            
+            const severity = initial.severity || 'N/A';
+            severityResult.textContent = severity;
+            severityResult.className = 'px-3 py-1 text-lg font-bold rounded-full'; // Reset
+            if (severity.toLowerCase() === 'low') severityResult.classList.add('bg-green-100', 'text-green-800');
+            else if (severity.toLowerCase() === 'medium') severityResult.classList.add('bg-yellow-100', 'text-yellow-800');
+            else if (severity.toLowerCase() === 'high') severityResult.classList.add('bg-red-100', 'text-red-800');
+            else severityResult.classList.add('bg-gray-100', 'text-gray-800');
+
+            // Display Enhanced Analysis
+            analysisSpinner.style.display = 'none';
+            if (data.enhanced_analysis) {
+                const unsafeHtml = marked.parse(data.enhanced_analysis);
+                enhancedAnalysisResult.innerHTML = DOMPurify.sanitize(unsafeHtml);
+            } else {
+                enhancedAnalysisResult.textContent = 'No enhanced analysis available.';
+            }
+            enhancedAnalysisResult.classList.remove('hidden');
+
+            // Show feedback and store prediction ID
+            currentPredictionId = data.prediction_id;
+            feedbackArea.classList.remove('hidden');
+            resultsArea.classList.remove('hidden');
+        }
+        
+        async function sendFeedback(is_correct) {
+            if (!currentPredictionId) return;
+            try {
+                await fetch(`${API_URL}/feedback`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ prediction_id: currentPredictionId, is_correct: is_correct }),
+                });
+                feedbackArea.classList.add('hidden');
+                feedbackThanks.classList.remove('hidden');
+            } catch (error) {
+                console.error('Feedback error:', error);
+            }
+        }
+
+        function displayError(message) {
+            errorArea.textContent = message;
+            errorArea.classList.remove('hidden');
+        }
+
+        function setLoading(isLoading) {
+            predictButton.disabled = isLoading;
+            predictText.classList.toggle('hidden', isLoading);
+            predictSpinner.classList.toggle('hidden', !isLoading);
+        }
+    </script>
+</body>
+</html>
+
